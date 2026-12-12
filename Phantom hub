@@ -1956,18 +1956,6 @@ local Library do
             }
 
             local Items = { } do
-                local Scale = Instances:Create("UIScale", {
-                    Parent = Library.Holder.Instance,
-                    Name = "\0",
-                    Scale = 1
-                })
-                local function Fit()
-                    local View = Camera.ViewportSize
-                    Scale.Instance.Scale = math.min(1, (View.X - 20) / 700, (View.Y - 20) / 600)
-                end
-                Library:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), Fit)
-                Fit()                    
-                
                 Items["MainFrame"] = Instances:Create("Frame", {
                     Parent = Library.Holder.Instance,
                     Name = "\0",
@@ -1979,8 +1967,18 @@ local Library do
                     BackgroundColor3 = FromRGB(12, 12, 12)
                 })  Items["MainFrame"]:AddToTheme({BackgroundColor3 = "Background"})
 
-                Items["MainFrame"]:MakeDraggable()
-                Items["MainFrame"]:MakeResizeable(Vector2New(Items["MainFrame"].Instance.AbsoluteSize.X, Items["MainFrame"].Instance.AbsoluteSize.Y), Vector2New(9999, 9999))
+                local Scale = Instances:Create("UIScale", {
+                    Parent = Items["MainFrame"].Instance,
+                    Name = "\0",
+                    Scale = 1
+                })
+                local function Fit()
+                    local View = Camera.ViewportSize
+                    Scale.Instance.Scale = math.min(1, (View.X - 20) / 700, (View.Y - 20) / 600)
+                end
+                Library:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), Fit)
+                Fit()                    
+                
 
                 Items["Shadow"] = Instances:Create("ImageLabel", {
                     Name = "\0",
@@ -2051,6 +2049,31 @@ local Library do
 
                 local Content = Data.Logo or "rbxthumb://type=Asset&id=73267781929400&w=420&h=420"
                 
+                -- drag lewat header (mouse & sentuh)
+                do
+                    local Main = Items["MainFrame"].Instance
+                    local Active, Start, Origin
+
+                    Library:Connect(Items["Top"].Instance.InputBegan, function(Input)
+                        if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                            Active, Start, Origin = Input, Input.Position, Main.Position
+                        end
+                    end)
+
+                    Library:Connect(UserInputService.InputChanged, function(Input)
+                        if Active and (Input == Active or Input.UserInputType == Enum.UserInputType.MouseMovement) then
+                            local Delta = Input.Position - Start
+                            Main.Position = UDim2New(Origin.X.Scale, Origin.X.Offset + Delta.X, Origin.Y.Scale, Origin.Y.Offset + Delta.Y)
+                        end
+                    end)
+
+                    Library:Connect(UserInputService.InputEnded, function(Input)
+                        if Input == Active or (Active and Input.UserInputType == Enum.UserInputType.MouseButton1) then
+                            Active = nil
+                        end
+                    end)
+                end
+
                 Items["AvatarIcon"] = Instances:Create("ImageLabel", {
                     Parent = Items["Top"].Instance,
                     Name = "\0",
@@ -2690,10 +2713,19 @@ local Library do
                         CornerRadius = UDimNew(1, 0)
                     }) 
         
+                    local PressedAt
                     Items["FloatingButton"]:Connect("InputBegan", function(Input)
                         if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                            Window:SetOpen(not Window.IsOpen)
-                            Items["Textsss"].Instance.Text = Window.IsOpen and "Close" or "Open"
+                            PressedAt = Input.Position
+                        end
+                    end)
+
+                    Items["FloatingButton"]:Connect("InputEnded", function(Input)
+                        if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                            if PressedAt and (Input.Position - PressedAt).Magnitude < 8 then
+                                Window:SetOpen(not Window.IsOpen)
+                                Items["Textsss"].Instance.Text = Window.IsOpen and "Close" or "Open"
+                            end
                         end
                     end)
 
@@ -4662,93 +4694,23 @@ end
 
 getgenv().Library = Library
 ----------------------------------------------------------------
--- PHANTOM MENU (ganti isi callback sesuai kebutuhan game kamu)
+-- PHANTOM MENU (fitur dikosongkan)
 ----------------------------------------------------------------
 local Window = Library:Window({ Name = "PHANTOM" })
 
-local function Log(Name)
-    return function(Value)
-        print("[PHANTOM]", Name, Value)
-    end
-end
-
-local function Toggle(Section, Name, Default)
-    local Flag = Section.Name .. "/" .. Name
-    return Section:Toggle({ Name = Name, Flag = Flag, Default = Default, Callback = Log(Flag) })
-end
-
-local function Slider(Section, Name, Min, Max, Default, Suffix)
-    local Flag = Section.Name .. "/" .. Name
-    return Section:Slider({ Name = Name, Flag = Flag, Min = Min, Max = Max, Default = Default, Suffix = Suffix, Callback = Log(Flag) })
-end
-
-local function Dropdown(Section, Name, Items, Default)
-    local Flag = Section.Name .. "/" .. Name
-    return Section:Dropdown({ Name = Name, Flag = Flag, Items = Items, Default = Default, Callback = Log(Flag) })
-end
-
-local function Color(Element, Name)
-    Element:Colorpicker({ Flag = Name, Default = Color3.fromRGB(255, 255, 255), Callback = Log(Name) })
-end
-
--- TAB 1 : MAIN
 local Main = Window:Page({ Name = "Main", Icon = "131145598162617" })
+local MainLeft = Main:Section({ Name = "Main", Side = 1 })
+local MainRight = Main:Section({ Name = "Other", Side = 2 })
 
-local General = Main:Section({ Name = "Main Settings", Side = 1 })
-Toggle(General, "Enabled", true)
-Toggle(General, "Auto Sprint", true)
-Slider(General, "Effect Intensity", 0, 100, 100, "%")
-Dropdown(General, "Select Style", { "Classic", "Modern", "Minimal" }, "Classic")
-
-local View = Main:Section({ Name = "Field Of View Settings", Side = 1 })
-View:Toggle({ Name = "Use Field Of View", Flag = "UseFOV", Default = false, Callback = function(Value)
-    workspace.CurrentCamera.FieldOfView = Value and (Library.Flags["FOV"] or 70) or 70
-end })
-View:Slider({ Name = "Field Of View", Flag = "FOV", Min = 40, Max = 120, Default = 70, Callback = function(Value)
-    if Library.Flags["UseFOV"] then
-        workspace.CurrentCamera.FieldOfView = Value
-    end
-end })
-
-local Cross = Main:Section({ Name = "Crosshair Settings", Side = 1 })
-Color(Toggle(Cross, "Draw Crosshair", true), "CrosshairColor")
-Slider(Cross, "Crosshair Thickness", 1, 10, 2, "")
-
-local Interface = Main:Section({ Name = "Interface Settings", Side = 2 })
-Interface:Label("Quick Action Key"):Keybind({ Name = "Quick Action", Flag = "QuickKey", Default = Enum.KeyCode.E, Callback = Log("QuickKey") })
-Toggle(Interface, "Show Health Bar", false)
-Slider(Interface, "Low Health Warning", 5, 100, 25, "%")
-Toggle(Interface, "Show Distance", false)
-Slider(Interface, "Marker Distance", 0, 350, 350, "m")
-Toggle(Interface, "Show Minimap", false)
-Toggle(Interface, "Show Friend List", false)
-
-local Sounds = Main:Section({ Name = "Hit Sounds", Side = 2 })
-Toggle(Sounds, "Enabled", false)
-Toggle(Sounds, "Hide Normal Sound", false)
-Dropdown(Sounds, "Select Sound", { "Click", "Pop", "Bell" }, "Click")
-Slider(Sounds, "Select Volume", 0, 10, 5, "")
-
--- TAB 2 : VISUAL
 local Visual = Window:Page({ Name = "Visual", Icon = "90449909165261" })
+local VisualLeft = Visual:Section({ Name = "Visual", Side = 1 })
+local VisualRight = Visual:Section({ Name = "Other", Side = 2 })
 
-local World = Visual:Section({ Name = "World Settings", Side = 1 })
-World:Slider({ Name = "Clock Time", Flag = "ClockTime", Min = 0, Max = 24, Default = math.floor(game:GetService("Lighting").ClockTime), Callback = function(Value)
-    game:GetService("Lighting").ClockTime = Value
-end })
-World:Slider({ Name = "Brightness", Flag = "Brightness", Min = 0, Max = 10, Default = math.floor(game:GetService("Lighting").Brightness), Callback = function(Value)
-    game:GetService("Lighting").Brightness = Value
-end })
+local Settings = Window:Page({ Name = "Settings", Icon = "77861834748434" })
+local SettingsLeft = Settings:Section({ Name = "Settings", Side = 1 })
 
-local Extra = Visual:Section({ Name = "Extra", Side = 2 })
-Extra:Textbox({ Name = "Note", Flag = "Note", Placeholder = "Ketik sesuatu...", Callback = Log("Note") })
-Color(Extra:Label("Accent Preview"), "PreviewColor")
-Extra:Button({ Name = "Test Notification", Callback = function()
-    Library:Notification("PHANTOM aktif!", "90449909165261", 3)
-end })
-
--- TAB 3 : SETTINGS (config + keybind menu)
-Library:CreateSettingsPage(Window)
+-- Contoh menambah fitur nanti:
+-- MainLeft:Toggle({ Name = "Nama", Flag = "Nama", Default = false, Callback = function(v) print(v) end })
 
 getgenv().Library = Library
 return Library
