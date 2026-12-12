@@ -1,5 +1,17 @@
+-- PHANTOM UI
+local getgenv = getgenv or function() return _G end
+local isfolder = isfolder or function() return true end
+local makefolder = makefolder or function() end
+local writefile = writefile or function() end
+local readfile = readfile or function() return "" end
+local isfile = isfile or function() return false end
+local listfiles = listfiles or function() return {} end
+local delfile = delfile or function() end
+local getcustomasset = getcustomasset or function() return "" end
+
 if getgenv().Library then
-    getgenv().Library:Unload()
+    pcall(function() getgenv().Library:Unload() end)
+    getgenv().Library = nil
 end
 
 local Library do 
@@ -12,8 +24,19 @@ local Library do
     local TweenService = game:GetService("TweenService")
     local Lighting = game:GetService("Lighting")
 
-    gethui = gethui or function()
-        return CoreGui
+    local NativeHui = gethui
+    local function gethui()
+        if NativeHui then
+            local Ok, Result = pcall(NativeHui)
+            if Ok and Result then return Result end
+        end
+        local Ok = pcall(function()
+            local Test = Instance.new("ScreenGui")
+            Test.Parent = CoreGui
+            Test:Destroy()
+        end)
+        if Ok then return CoreGui end
+        return Players.LocalPlayer:WaitForChild("PlayerGui")
     end
 
     local LocalPlayer = Players.LocalPlayer
@@ -207,9 +230,11 @@ local Library do
     }
     
     for Index, Value in Folders do 
-        if not isfolder(Value) then
-            makefolder(Value)
-        end
+        pcall(function()
+            if not isfolder(Value) then
+                makefolder(Value)
+            end
+        end)
     end
 
     -- Tweening
@@ -657,10 +682,13 @@ local Library do
             return Font.new(getcustomasset(`{Library.Folders.Assets}/{Name}.font`))
         end
 
-        Library.Font = CustomFont:New("InterSemiBold", 400, "Regular", {
+        local Ok, Result = pcall(function()
+    return CustomFont:New("InterSemiBold", 400, "Regular", {
             Id = "InterSemiBold",
             Url = "https://github.com/sametexe001/luas/raw/refs/heads/main/fonts/InterSemibold.ttf"
         })
+        end)
+        Library.Font = (Ok and Result) or Font.fromEnum(Enum.Font.GothamMedium)
     end
 
     Library.Holder = Instances:Create("ScreenGui", {
@@ -1974,7 +2002,7 @@ local Library do
                 })
                 local function Fit()
                     local View = Camera.ViewportSize
-                    Scale.Instance.Scale = math.min(1, (View.X - 20) / 700, (View.Y - 20) / 600)
+                    Scale.Instance.Scale = math.clamp(math.min((View.X - 20) / 700, (View.Y - 20) / 600), 0.35, 1)
                 end
                 Library:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), Fit)
                 Fit()                    
@@ -4784,3 +4812,32 @@ function Phantom:CreateWindow(Data)
 end
 
 getgenv().Library = Library
+
+----------------------------------------------------------------
+-- TULIS FITUR KAMU DI SINI
+----------------------------------------------------------------
+local Window = Phantom:CreateWindow({ Name = "PHANTOM" })
+
+--[[ CONTOH: hapus "--[[" dan "]]" untuk memunculkan
+
+local Main = Window:CreateTab("Main")
+
+Main:CreateSection("General")
+Main:CreateToggle({ Name = "Toggle", CurrentValue = false, Callback = function(Value) end })
+Main:CreateSlider({ Name = "Slider", Range = { 0, 100 }, CurrentValue = 50, Suffix = "%", Callback = function(Value) end })
+Main:CreateButton({ Name = "Button", Callback = function() end })
+
+Main:CreateSection("Other")
+Main:CreateDropdown({ Name = "Dropdown", Options = { "A", "B" }, CurrentOption = "A", Callback = function(Value) end })
+Main:CreateInput({ Name = "Input", PlaceholderText = "Ketik...", Callback = function(Text) end })
+Main:CreateColorPicker({ Name = "Color", Color = Color3.fromRGB(255, 255, 255), Callback = function(Color) end })
+Main:CreateKeybind({ Name = "Keybind", CurrentKeybind = Enum.KeyCode.E, Callback = function(State) end })
+Main:CreateLabel("Label")
+
+Phantom:Notify({ Title = "PHANTOM siap", Duration = 3 })
+
+]]
+
+Window:CreateSettings() -- tab pengaturan, taruh paling bawah
+
+return Phantom
