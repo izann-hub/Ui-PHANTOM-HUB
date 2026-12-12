@@ -658,10 +658,19 @@ local Library do
             return Font.new(getcustomasset(`{Library.Folders.Assets}/{Name}.font`))
         end
 
-        Library.Font = CustomFont:New("InterSemiBold", 400, "Regular", {
-            Id = "InterSemiBold",
-            Url = "https://github.com/sametexe001/luas/raw/refs/heads/main/fonts/InterSemibold.ttf"
-        })
+        local FontOk, FontResult = pcall(function()
+            return CustomFont:New("InterSemiBold", 400, "Regular", {
+                Id = "InterSemiBold",
+                Url = "https://github.com/sametexe001/luas/raw/refs/heads/main/fonts/InterSemibold.ttf"
+            })
+        end)
+
+        if FontOk and FontResult then
+            Library.Font = FontResult
+        else
+            warn("[PHANTOM HUB] Font gagal di-load, pakai font bawaan: " .. tostring(FontResult))
+            Library.Font = Font.fromEnum(Enum.Font.GothamMedium)
+        end
     end
 
     Library.Holder = Instances:Create("ScreenGui", {
@@ -2066,7 +2075,13 @@ local Library do
                     Color = RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, FromRGB(223, 223, 223))}
                 })
 
-                local Content = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+                local AvatarOk, Content = pcall(function()
+                    return Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+                end)
+
+                if not AvatarOk then
+                    Content = ""
+                end
                 
                 Items["AvatarIcon"] = Instances:Create("ImageLabel", {
                     Parent = Items["Top"].Instance,
