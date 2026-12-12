@@ -4818,7 +4818,7 @@ getgenv().Library = Library
 ----------------------------------------------------------------
 local Window = Phantom:CreateWindow({ Name = "PHANTOM" })
 
---[[ CONTOH: hapus "--[[" dan "]]" untuk memunculkan
+--[[ CONTOH: hapus baris ini dan baris penutup di bawah contoh
 
 local Main = Window:CreateTab("Main")
 
