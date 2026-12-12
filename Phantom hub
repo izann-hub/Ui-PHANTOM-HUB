@@ -1,3 +1,4 @@
+local Library = (function()
 -- PHANTOM HUB: fallback untuk executor yang kurang lengkap
 getgenv = getgenv or function() return _G end
 isfolder = isfolder or function() return false end
@@ -4745,3 +4746,59 @@ end
 
 getgenv().Library = Library
 return Library
+end)()
+
+-- ===== PHANTOM HUB: contoh pemakaian =====
+local Window = Library:Window({
+    Name = "PHANTOM HUB",
+    SubTitle = "PHANTOM HUB"
+})
+
+local Main = Window:Page({Name = "Main"})
+
+local Combat = Main:Section({Name = "Main", Side = 1})
+Combat:Toggle({
+    Name = "Enabled",
+    Flag = "Enabled",
+    Default = false,
+    Callback = function(Value)
+        print("Enabled:", Value)
+    end
+})
+Combat:Slider({
+    Name = "Speed",
+    Flag = "Speed",
+    Min = 0,
+    Max = 100,
+    Default = 50,
+    Suffix = "%",
+    Decimals = 1,
+    Callback = function(Value)
+        print("Speed:", Value)
+    end
+})
+Combat:Button({
+    Name = "Hello",
+    Callback = function()
+        Library:Notification("Halo dari PHANTOM HUB", nil, 3)
+    end
+})
+
+local Misc = Main:Section({Name = "Misc", Side = 2})
+Misc:Dropdown({
+    Name = "Mode",
+    Flag = "Mode",
+    Items = {"One", "Two", "Three"},
+    Default = "One",
+    Callback = function(Value)
+        print("Mode:", Value)
+    end
+})
+Misc:Textbox({
+    Name = "Text",
+    Flag = "Text",
+    Placeholder = "Ketik di sini"
+})
+
+Library:CreateSettingsPage(Window)
+Library:Notification("PHANTOM HUB loaded", nil, 3)
