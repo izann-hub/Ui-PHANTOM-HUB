@@ -1,5 +1,17 @@
+-- PHANTOM HUB: fallback untuk executor yang kurang lengkap
+getgenv = getgenv or function() return _G end
+isfolder = isfolder or function() return false end
+makefolder = makefolder or function() end
+isfile = isfile or function() return false end
+writefile = writefile or function() end
+readfile = readfile or function() return "{}" end
+delfile = delfile or function() end
+listfiles = listfiles or function() return {} end
+
 if getgenv().Library then
-    getgenv().Library:Unload()
+    pcall(function()
+        getgenv().Library:Unload()
+    end)
 end
 
 local Library do 
@@ -12,8 +24,26 @@ local Library do
     local TweenService = game:GetService("TweenService")
     local Lighting = game:GetService("Lighting")
 
-    gethui = gethui or function()
-        return CoreGui
+    local GetHolderParent = function()
+        local Ok, Result = pcall(function()
+            return gethui and gethui()
+        end)
+
+        if Ok and Result then
+            return Result
+        end
+
+        local Ok2 = pcall(function()
+            local Test = Instance.new("Folder")
+            Test.Parent = CoreGui
+            Test:Destroy()
+        end)
+
+        if Ok2 then
+            return CoreGui
+        end
+
+        return game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
     end
 
     local LocalPlayer = Players.LocalPlayer
@@ -208,9 +238,11 @@ local Library do
     }
     
     for Index, Value in Folders do 
-        if not isfolder(Value) then
-            makefolder(Value)
-        end
+        pcall(function()
+            if not isfolder(Value) then
+                makefolder(Value)
+            end
+        end)
     end
 
     -- Tweening
@@ -674,7 +706,7 @@ local Library do
     end
 
     Library.Holder = Instances:Create("ScreenGui", {
-        Parent = gethui(),
+        Parent = GetHolderParent(),
         Name = "\0",
         ZIndexBehavior = Enum.ZIndexBehavior.Global,
         DisplayOrder = 2,
@@ -682,7 +714,7 @@ local Library do
     })
 
     Library.UnusedHolder = Instances:Create("ScreenGui", {
-        Parent = gethui(),
+        Parent = GetHolderParent(),
         Name = "\0",
         ZIndexBehavior = Enum.ZIndexBehavior.Global,
         Enabled = false,
@@ -1953,6 +1985,19 @@ local Library do
         end
         
         Library.Window = function(self, Data)
+            local Ok, Result = xpcall(Library.BuildWindow, function(Err)
+                return debug.traceback(tostring(Err), 2)
+            end, self, Data)
+
+            if not Ok then
+                warn("[PHANTOM HUB] Window gagal dibuat:\n" .. tostring(Result))
+                error(Result, 0)
+            end
+
+            return Result
+        end
+
+        Library.BuildWindow = function(self, Data)
             Data = Data or { }
 
             local Window = {
@@ -2740,11 +2785,18 @@ local Library do
             local Debounce = false
 
             function Window:SetCenter()
-                local CenterPosition = Items["MainFrame"].Instance.AbsolutePosition
-                task.wait()
-                Items["MainFrame"].Instance.AnchorPoint = Vector2New(0, 0)
+                local ScreenSize = Library.Holder.Instance.AbsoluteSize
 
-                Items["MainFrame"].Instance.Position = UDim2New(0, CenterPosition.X, 0, CenterPosition.Y)
+                if ScreenSize.X <= 0 or ScreenSize.Y <= 0 then
+                    ScreenSize = Camera.ViewportSize
+                end
+
+                local FrameSize = Items["MainFrame"].Instance.Size
+                local X = MathFloor((ScreenSize.X - FrameSize.X.Offset) / 2)
+                local Y = MathFloor((ScreenSize.Y - FrameSize.Y.Offset) / 2)
+
+                Items["MainFrame"].Instance.AnchorPoint = Vector2New(0, 0)
+                Items["MainFrame"].Instance.Position = UDim2New(0, MathClamp(X, 0, 99999), 0, MathClamp(Y, 0, 99999))
             end
 
             function Window:SetOpen(Bool)
@@ -2794,8 +2846,8 @@ local Library do
             end)
 
             Window:SetCenter()
-            task.wait()
-            Window:SetOpen(true)
+            Window.IsOpen = true
+            Items["MainFrame"].Instance.Visible = true
             return setmetatable(Window, Library)
         end
 
