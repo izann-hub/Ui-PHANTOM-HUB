@@ -4694,23 +4694,93 @@ end
 
 getgenv().Library = Library
 ----------------------------------------------------------------
--- PHANTOM MENU (fitur dikosongkan)
+-- API GAYA RAYFIELD
 ----------------------------------------------------------------
-local Window = Library:Window({ Name = "PHANTOM" })
+local Phantom = {}
+local ICON = "131145598162617"
 
-local Main = Window:Page({ Name = "Main", Icon = "131145598162617" })
-local MainLeft = Main:Section({ Name = "Main", Side = 1 })
-local MainRight = Main:Section({ Name = "Other", Side = 2 })
+function Phantom:Notify(Data)
+    Library:Notification(Data.Title or "PHANTOM", "90449909165261", Data.Duration or 3)
+end
 
-local Visual = Window:Page({ Name = "Visual", Icon = "90449909165261" })
-local VisualLeft = Visual:Section({ Name = "Visual", Side = 1 })
-local VisualRight = Visual:Section({ Name = "Other", Side = 2 })
+function Phantom:CreateWindow(Data)
+    Data = Data or {}
+    local Window = Library:Window({ Name = Data.Name or "PHANTOM" })
+    local Api = {}
 
-local Settings = Window:Page({ Name = "Settings", Icon = "77861834748434" })
-local SettingsLeft = Settings:Section({ Name = "Settings", Side = 1 })
+    function Api:CreateSettings()
+        Library:CreateSettingsPage(Window)
+    end
 
--- Contoh menambah fitur nanti:
--- MainLeft:Toggle({ Name = "Nama", Flag = "Nama", Default = false, Callback = function(v) print(v) end })
+    function Api:CreateTab(Name, Icon)
+        local Page = Window:Page({ Name = Name, Icon = Icon or ICON })
+        local Tab = {}
+        local Section, Count = nil, 0
+
+        -- Side: 1 = kiri, 2 = kanan (otomatis bergantian kalau kosong)
+        function Tab:CreateSection(Title, Side)
+            Count = Count + 1
+            Section = Page:Section({ Name = Title, Side = Side or ((Count - 1) % 2 + 1) })
+        end
+
+        local function Get()
+            if not Section then Tab:CreateSection(Name) end
+            return Section
+        end
+
+        local function Flag(D)
+            return D.Flag or (Name .. "/" .. Get().Name .. "/" .. D.Name)
+        end
+
+        function Tab:CreateToggle(D)
+            return Get():Toggle({ Name = D.Name, Flag = Flag(D), Default = D.CurrentValue, Callback = D.Callback })
+        end
+
+        function Tab:CreateSlider(D)
+            local Range = D.Range or { 0, 100 }
+            return Get():Slider({
+                Name = D.Name, Flag = Flag(D), Min = Range[1], Max = Range[2],
+                Default = D.CurrentValue or Range[1], Suffix = D.Suffix,
+                Decimals = D.Increment, Callback = D.Callback,
+            })
+        end
+
+        function Tab:CreateDropdown(D)
+            return Get():Dropdown({
+                Name = D.Name, Flag = Flag(D), Items = D.Options, Default = D.CurrentOption,
+                Multi = D.MultipleOptions, Callback = D.Callback,
+            })
+        end
+
+        function Tab:CreateButton(D)
+            return Get():Button({ Name = D.Name, Callback = D.Callback })
+        end
+
+        function Tab:CreateInput(D)
+            return Get():Textbox({
+                Name = D.Name, Flag = Flag(D), Placeholder = D.PlaceholderText,
+                Finished = true, Callback = D.Callback,
+            })
+        end
+
+        function Tab:CreateColorPicker(D)
+            return Get():Label(D.Name):Colorpicker({ Flag = Flag(D), Default = D.Color, Callback = D.Callback })
+        end
+
+        function Tab:CreateKeybind(D)
+            return Get():Label(D.Name):Keybind({
+                Name = D.Name, Flag = Flag(D), Default = D.CurrentKeybind, Callback = D.Callback,
+            })
+        end
+
+        function Tab:CreateLabel(Text)
+            return Get():Label(Text)
+        end
+
+        return Tab
+    end
+
+    return Api
+end
 
 getgenv().Library = Library
-return Library
